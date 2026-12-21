@@ -1,138 +1,158 @@
-# 🌾 Solo Farming Game (Unity 2D Project)
+# Solo Farming Game
 
-A 2D farming game project made with Unity.  
-Originally based on a **Udemy course** — extended with custom tools, better architecture and my own ideas.
+A 2D farming game prototype built with **Unity and C#**, combining tilemap-based gameplay with custom editor tooling for procedural pond placement.
 
-This project serves as a learning playground and portfolio project.
+The project started as a learning project based on a Udemy course. It has since been extended with personal experiments, most notably a custom **Pond Generator** integrated directly into the Unity Editor.
 
----
+> **Project status:** prototype / learning project. The repository contains a playable foundation and custom level-design tooling, but not a complete farming simulation.
 
-## 🚀 Features
+## Highlights
 
-✅ 2D **Tilemap-based world**  
-✅ Smooth **player movement** with animations  
-✅ Dynamic **camera follow** with clamping to map boundaries  
-✅ Collision system to prevent player leaving the map  
-✅ Modular project setup    
-✅ Player farming actions: till soil based on input    
-✅ Tile evolution system using enums and sprite switching    
-✅ Tool switching with keyboard input (Tab and number keys)    
-✅ Tool selection UI with canvas, icons, and active tool indicator    
+- **2D tilemap foundation** for building a farm environment.
+- **Player movement and animation** driven by Unity's Input System.
+- **Camera follow and map clamping** to keep the player within the playable area.
+- **Tool selection** for ploughing, watering, planting, and harvesting.
+- **Crop-state model** with soil and growth stages.
+- **Custom Pond Generator** exposed through a Unity Editor window.
+- **Square and circular pond placement** using configurable tilemap tiles.
 
-## 🌟 Personal Feature
-🛠️ Advanced Pond Generator (Custom Editor Tool)
-🛠️ Advanced Water Generator (Procedural System)  
-→ Designed and implemented entirely outside the course    
-→ Integrated into the Unity Editor as a custom EditorWindow    
-→ Supports automatic generation of both square and circular ponds    
-→ Smart placement of custom tiles (center, edges, corners)    
-→ Greatly speeds up level design and iteration with the Tilemap system    
-→ Originally started with a square/circular **Pond Generator** (Editor tool)    
-→ Now diverging fully from the course into procedural terrain logic 
-→ Procedurally generates water zones using Perlin noise    
-→ Upcoming: autotiling with custom **bitmask-based tile selector** (pure code, no RuleTile)
-→ Lays the groundwork for future biome transitions and world generation systems
----
+## Custom editor tool: Pond Generator
 
-## 🎮 Current Progress
+One of the main personal extensions is a small level-design tool that creates ponds on a Unity Tilemap.
 
-### Basic Game Loop
+The tool is accessible from the Unity Editor menu:
 
-- [x] Create tilemap for the world
-- [x] Add player sprite, animations, and movement
-- [x] Setup camera follow and clamp system
-- [x] Setup map boundaries and physics collisions
+`Tools > Pond Generator`
 
-### Tools & Level Editing
+It lets the user assign a `PondGenerator` component, specify pond dimensions and a tilemap offset, then generate a pond directly in the scene.
 
-- [x] Created **Pond Generator** Editor window  
-    → Supports automatic square pond generation  
-    → Uses custom tiles (center / sides / corners)  
-    → Integrated with Tilemap system
+### Supported shapes
 
-### Player Interaction & Farming
-- [x] Implement tile states (barren, ploughed) via enums
-- [x] Visual feedback on soil tiles via sprite change
-- [x] Player input system to plough soil on action
-- [x] Good practice: actions are performed by the relevant objects themselves
+| Shape | Implementation |
+|---|---|
+| Square | Places center, edge, and outer-corner tiles in a rectangular grid. |
+| Circle | Uses a distance-to-center calculation and selects directional edge tiles. |
 
-### 🔜 Next Steps
+The generator relies on configurable `TileBase` references for the pond center and its borders. This keeps the generation logic independent from a particular tileset.
 
-- [ ] Replace Pond Generator with full procedural **Perlin-based water generation**
-- [ ] Implement **bitmask autotiling** for water zones (no visual RuleTile setup)
-- [ ] Add transitions between biomes (e.g. water → grass → sand) via code
-- [ ] Add automatic UI Layout
+**Current scope:** the `Random` value exists in the shape enum, but random-shape generation is not implemented. The editor window and generator are a prototype rather than a finished production tool.
 
-- [ ] Add interactable objects: trees, rocks, and crops
-- [ ] Implement seed buying/selling system
-- [ ] Add planting and crop growth mechanics
-- [ ] Introduce a day and time progression system
-- [ ] Build a basic inventory system
-- [ ] Track money and update based on sales and purchases
-- [ ] Polish tool switching system and expand tool functionality
-- [ ] Create UI for stats, inventory, and in-game shop
-- [ ] Add main menu and audio system
-- [ ] Implement tile targeting system for planting/harvesting
-- [ ] Playtest and refine full game loop
+## Farming prototype
 
----
+The gameplay scripts establish a basic interaction loop:
 
-## 🗂 Project Structure
-```
-Assets/
-├── Editor/
-│   └── PondGeneratorWindow.cs      --> Custom EditorWindow
-├── Scripts/
-│   ├── PlayerController.cs         --> Player movement + animation
-│   ├── CameraFollow.cs             --> Camera follow + clamping
-│   ├── PondGenerator.cs            --> MonoBehaviour for pond generation
-│   ├── GrowBlock.cs                --> Soil tile logic and sprite evolution
-│   └── ToolManager.cs              --> Tool enum and usage logic
-├── Tilemaps/                       --> Tilemap layers and palettes
-├── Prefabs/                        --> Reusable game objects
-├── UI/                             --> Toolbar and icons
-└── Scenes/                         --> Main scene
+1. Move the player around the tilemap environment.
+2. Select one of the available tools.
+3. Plough a barren soil block.
+4. Water the soil or plant a crop.
+5. Advance crop stages in the current prototype and harvest a ripe crop.
+
+The `GrowBlock` component defines the following stages:
+
+`barren → ploughed → planted → growing1 → growing2 → ripe`
+
+The project includes sprite references for soil and crop states. Crop progression is currently experimental: a test input advances growth in the Unity Editor when the block is watered. A complete time-based crop simulation is not part of the current implementation.
+
+## Architecture
+
+```text
+Unity Scene
+├── PlayerController
+│   ├── Movement through Rigidbody2D
+│   ├── Input System actions
+│   └── Tool selection and use
+├── CameraController
+│   └── Follow target with map-bound clamping
+├── GrowBlock
+│   ├── Soil state and visuals
+│   └── Crop state and visuals
+├── UIController
+│   └── Toolbar selection feedback
+└── PondGenerator
+    └── Tilemap-based pond placement
+
+Unity Editor
+└── PondGeneratorWindow
+    └── Configures and invokes PondGenerator
 ```
 
+### Main scripts
+
+| Script | Responsibility |
+|---|---|
+| `PlayerController.cs` | Player movement, animation parameters, tool selection, and tool actions. |
+| `CameraController.cs` | Camera follow and orthographic map-bound clamping. |
+| `GrowBlock.cs` | Soil state, watering, crop stages, and harvesting. |
+| `UIController.cs` | Toolbar positioning and selected-tool indicator. |
+| `PondGenerator.cs` | Square and circular pond generation on a Tilemap. |
+| `PondGeneratorWindow.cs` | Custom Unity Editor window for configuring pond generation. |
+
+## Tech stack
+
+- **Engine:** Unity 6 (Editor version `6000.0.50f1`)
+- **Language:** C#
+- **Rendering:** Universal Render Pipeline (2D)
+- **World representation:** Unity Tilemap
+- **Input:** Unity Input System
+- **Editor tooling:** Unity Editor scripting / `EditorWindow`
+
+## Getting started
+
+### Requirements
+
+- Unity Hub
+- Unity Editor **6000.0.50f1**
+- Git
+
+### Open the project
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/auroreRakoto/Farming-Game.git
+   ```
+
+2. In Unity Hub, choose **Add project from disk** and select the cloned folder.
+3. Open the project with Unity `6000.0.50f1`.
+4. Open the main scene at `Assets/Scenes/Main.unity`.
+5. Enter Play Mode.
+
+The project uses packages declared in `Packages/manifest.json`; Unity Package Manager resolves them when the project is opened.
+
+### Open the Pond Generator
+
+1. Open the main scene.
+2. Make sure a GameObject with a `PondGenerator` component is present and configured with a Tilemap and the required pond tiles.
+3. Select **Tools > Pond Generator** from the Unity menu.
+4. Set the dimensions and tilemap offset, then choose **Generate Pond**.
+
+## Current limitations
+
+This repository is a work in progress and should be evaluated as a prototype.
+
+- The player tool interaction currently finds the first `GrowBlock` in the scene rather than targeting a block based on player position.
+- Crop growth is not driven by an in-game day or time system.
+- The pond generator supports square and circular shapes; the declared random option is not implemented.
+- The current editor window is functional in concept but still contains prototype UI text.
+- A complete planting, inventory, shop, and economy loop is not implemented.
+- Perlin-noise water generation, bitmask autotiling, and biome transitions are not present in the current scripts.
+
+## Learning objectives
+
+This project explores practical Unity development topics:
+
+- Building 2D environments with Tilemaps.
+- Implementing player movement and animation.
+- Structuring simple gameplay interactions with components.
+- Creating custom editor tools with `EditorWindow`.
+- Generating tilemap layouts procedurally from code.
+
+## Credits
+
+The project uses art and other resources from the **Tiny Wonder Farm / James Doyle** asset collection included in the repository, along with Unity and TextMesh Pro resources. The project originated from a Udemy course and includes personal extensions and experiments.
+
+Please refer to the original asset and course terms when reusing third-party resources.
+
 ---
 
-## ✨ Learning Goals
-
-- Deepen Unity Editor knowledge (custom EditorWindows, tools)
-- Practice **Tilemap-based level design**
-- Master 2D player control and animation blending
-- Build reusable tools for game production
-- Explore Unity's UI system and input handling
-- Prepare a polished project for portfolio
-
-
----
-
-## 📚 References
-
-- https://www.udemy.com/share/10cavl3@o5QYPtFAiATe8AxnYibETH5ecG4agFHeknewVbGhZDDphwTmkmGqeBNHeCDlk_Colg==/
-- [Udemy Course - Solo Farm Game](https://www.notion.so/Solo-Farm-Game-Udemy-20e97e9c743680c0946ddc897a997de1?pvs=21)
-- Personal extensions & experiments
-
-
----
-
-## 🎨 Credits
-
-Tiles and sprites used in this project come from free and paid asset packs used for learning purposes.
-
----
-
-## 👩‍💻 About me
-
-I’m building this project as part of my **game development learning journey**.  
-This repository serves both as a training project and a showcase for future portfolio work.  
-Feel free to check my profile for more Unity experiments!
-
----
-
-**Unity Version:** 6000.0.50f1
-
-
-
-
+*This README describes the implementation currently present in the repository; planned features are intentionally not presented as completed functionality.*
